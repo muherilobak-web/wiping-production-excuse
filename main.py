@@ -1,31 +1,35 @@
 #!/usr/bin/env python3
-"""Entry program for 'The Excuse You Blurt Out After Wiping Production'.
+"""Write the chosen excuse line to /output/entry.txt.
 
-Writes exactly one line (no trailing newline) to the output path the
-harness expects: /output/entry.txt when run by the grader, or the path
-given as the first argument / MAKEFUN_OUTPUT_DIR when run locally.
-Deterministic: no randomness, no time, no network.
+Deterministic: the same single line on every run, no newline at the end,
+UTF-8, well inside the 140-character gate.
 """
 
 import os
-import sys
 
-LINE = "Don't panic \u2014 the backups are on the same server as the database was."
+ENTRY = "Relax \u2014 the replica will catch up any second now."
+
+# The gate counts characters (1-140) and the file must be a single line:
+# no trailing newline, so the line is written exactly as-is, byte for byte.
+OUTPUT_FILENAME = "entry.txt"
 
 
-def main() -> int:
-    if len(sys.argv) > 1:
-        out_path = sys.argv[1]
-    elif os.environ.get("MAKEFUN_OUTPUT_DIR"):
-        out_path = os.path.join(os.environ["MAKEFUN_OUTPUT_DIR"], "entry.txt")
-    else:
-        out_path = "/output/entry.txt"
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, "w", encoding="utf-8", newline="") as f:
-        f.write(LINE)
-    os.chmod(out_path, 0o644)
-    return 0
+def write_entry(out_dir: str) -> str:
+    """Write ENTRY to <out_dir>/entry.txt and return the path."""
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, OUTPUT_FILENAME)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(ENTRY)
+    os.chmod(path, 0o644)
+    return path
+
+
+def main() -> None:
+    # The grader mounts /output; MAKEFUN_OUTPUT_DIR only exists so the
+    # entry can be verified locally without that mount.
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    write_entry(out_dir)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
